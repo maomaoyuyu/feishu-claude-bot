@@ -169,7 +169,92 @@ Available commands:
         return f"Execution error: {str(e)}"
 
 
-def handler(request):
+from http.server import BaseHTTPRequestHandler
+
+class handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json')
+        self.end_headers()
+        response = {
+            "status": "running",
+            "service": "Feishu-Claude-Code Bridge",
+            "version": "1.0.0"
+        }
+        self.wfile.write(json.dumps(response).encode())
+
+    def do_POST(self):
+        content_length = int(self.headers.get('Content-Length', 0))
+        post_data = self.rfile.read(content_length)
+
+        try:
+            data = json.loads(post_data.decode('utf-8'))
+            result = process_webhook(data)
+
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.end_headers()
+            self.wfile.write(json.dumps(result).encode())
+        except Exception as e:
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.end_headers()
+            self.wfile.write(json.dumps({"code": 0}).encode())
+
+
+def process_webhook(data):
+    """处理 webhook 数据"""
+    print(f"[WEBHOOK] Received: {json.dumps(data, ensure_ascii=False)[:500]}")
+
+    # URL 验证
+    if data.get("type") == "url_verification":
+        challenge = data.get("challenge")
+        print(f"[VERIFY] URL verification: {challenge}")
+        return {"challenge": challenge}
+
+    # 处理消息事件
+    header = data.get("header", {})
+    event_type = header.get("event_type")
+
+    if event_type == "im.message.receive_v1":
+        event = data.get("event", {})
+        message = event.get("message", {})
+        sender = event.get("sender", {})
+
+        # 获取消息内容
+        chat_id = message.get("chat_id")
+        msg_type = message.get("message_type")
+        content = json.loads(message.get("content", "{}"))
+
+        # 提取文本
+        if msg_type == "text":
+            text = content.get("text", "").strip()
+        else:
+            text = "[Unsupported message type]"
+
+        # 获取发送者信息
+        sender_id = sender.get("sender_id", {}).get("open_id", "")
+
+        # 忽略机器人自己的消息
+        if sender.get("sender_type") == "bot":
+            return {"code": 0}
+
+        print(f"[MSG] From {sender_id}: {text}")
+
+        # 发送处理中提示
+        send_feishu_message(chat_id, "Processing...")
+
+        # 执行命令
+        result = run_claude_code(text, sender_id)
+
+        # 发送结果
+        reply = f"Result:\n{result}"
+        send_feishu_message(chat_id, reply)
+
+    return {"code": 0, "msg": "success"}
+
+
+def handler_old(request):
     """Vercel Serverless Function Handler"""
     try:
         # 解析请求
