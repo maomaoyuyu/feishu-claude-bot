@@ -1,0 +1,56 @@
+{
+  "user_id": "ou_1c603c7f80aa8d7687e6ad82f021c0f8",
+  "project_name": "我的项目",
+  "server_monitor": {
+    "enabled": true,
+    "interval": 300,
+    "thresholds": {
+      "cpu": 80,
+      "memory": 85,
+      "disk": 90
+    }
+  },
+  "deploy_notify": {
+    "enabled": true,
+    "platform": "github"
+  },
+  "service_manager": {
+    "enabled": true,
+    "services": ["nginx", "mysql", "redis", "docker"]
+  },
+  "daily_reminder": {
+    "enabled": true,
+    "tasks": [
+      {
+        "name": "提交昨日工作进度",
+        "time": "09:00",
+        "days": [1, 2, 3, 4, 5]
+      },
+      {
+        "name": "参加每日站会",
+        "time": "09:30",
+        "days": [1, 2, 3, 4, 5]
+      },
+      {
+        "name": "填写今日工作计划",
+        "time": "10:00",
+        "days": [1, 2, 3, 4, 5]
+      },
+      {
+        "name": "提交日报",
+        "time": "17:30",
+        "days": [1, 2, 3, 4, 5]
+      },
+      {
+        "name": "检查本周任务进度",
+        "time": "16:00",
+        "days": [5]
+      }
+    ]
+  },
+  "security_alert": {
+    "enabled": true,
+    "interval": 300,
+    "cooldown": 3600
+  }
+}
